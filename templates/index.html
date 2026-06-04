@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QueryAI - Natural Language to SQL</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            width: 100%;
+            max-width: 800px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1rem;
+        }
+
+        .input-section {
+            margin-bottom: 20px;
+        }
+
+        .input-section label {
+            display: block;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+            font-size: 1rem;
+        }
+
+        .input-section textarea {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1rem;
+            resize: none;
+            height: 100px;
+            transition: border-color 0.3s;
+            font-family: inherit;
+        }
+
+        .input-section textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+            margin-bottom: 20px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .output-section {
+            background: #1e1e1e;
+            border-radius: 10px;
+            padding: 20px;
+            display: none;
+        }
+
+        .output-section h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 1rem;
+        }
+
+        .sql-output {
+            color: #00ff88;
+            font-family: 'Courier New', monospace;
+            font-size: 1.1rem;
+            word-break: break-all;
+        }
+
+        .examples {
+            margin-top: 30px;
+            background: #f8f9ff;
+            border-radius: 10px;
+            padding: 20px;
+        }
+
+        .examples h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1rem;
+        }
+
+        .example-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .chip {
+            background: white;
+            border: 2px solid #667eea;
+            color: #667eea;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .chip:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .schema-section {
+            margin-top: 20px;
+            background: #f8f9ff;
+            border-radius: 10px;
+            padding: 20px;
+        }
+
+        .schema-section h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+
+        .schema-table {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+        }
+
+        .schema-item {
+            background: white;
+            border-radius: 8px;
+            padding: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .schema-item h4 {
+            color: #333;
+            margin-bottom: 5px;
+            font-size: 0.9rem;
+        }
+
+        .schema-item p {
+            color: #666;
+            font-size: 0.8rem;
+        }
+
+        .copy-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            margin-top: 10px;
+        }
+
+        .copy-btn:hover {
+            background: #764ba2;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 QueryAI</h1>
+            <p>Convert Natural Language to SQL Queries instantly!</p>
+        </div>
+
+        <div class="input-section">
+            <label>Enter your query in plain English:</label>
+            <textarea id="queryInput" 
+                placeholder="Example: Show all employees with salary greater than 50000"></textarea>
+        </div>
+
+        <button class="btn" onclick="generateSQL()">
+            ⚡ Generate SQL
+        </button>
+
+        <div class="output-section" id="outputSection">
+            <h3>Generated SQL Query:</h3>
+            <div class="sql-output" id="sqlOutput"></div>
+            <button class="copy-btn" onclick="copySQL()">📋 Copy SQL</button>
+        </div>
+
+        <div class="examples">
+            <h3>💡 Try these examples — click to use:</h3>
+            <div class="example-chips">
+                <span class="chip" onclick="useExample(this)">Show all students</span>
+                <span class="chip" onclick="useExample(this)">How many employees are there</span>
+                <span class="chip" onclick="useExample(this)">Get name and salary of employees</span>
+                <span class="chip" onclick="useExample(this)">Show employees with city Mumbai</span>
+                <span class="chip" onclick="useExample(this)">Get employees with salary greater than 50000</span>
+                <span class="chip" onclick="useExample(this)">Show highest salary from employees</span>
+                <span class="chip" onclick="useExample(this)">Get average salary from employees</span>
+                <span class="chip" onclick="useExample(this)">Delete student named John</span>
+                <span class="chip" onclick="useExample(this)">Show distinct cities from employees</span>
+                <span class="chip" onclick="useExample(this)">Show employees grouped by department</span>
+            </div>
+        </div>
+
+        <div class="schema-section">
+            <h3>📊 Available Tables:</h3>
+            <div class="schema-table">
+                <div class="schema-item">
+                    <h4>👨‍🎓 students</h4>
+                    <p>id, name, age, grade, city, marks</p>
+                </div>
+                <div class="schema-item">
+                    <h4>👔 employees</h4>
+                    <p>id, name, salary, department, city, age</p>
+                </div>
+                <div class="schema-item">
+                    <h4>📦 products</h4>
+                    <p>id, name, price, category, stock</p>
+                </div>
+                <div class="schema-item">
+                    <h4>🛒 orders</h4>
+                    <p>id, customer, product, quantity, date, amount</p>
+                </div>
+                <div class="schema-item">
+                    <h4>👥 customers</h4>
+                    <p>id, name, email, city, phone</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function generateSQL() {
+            const query = document.getElementById('queryInput').value.trim();
+            if (!query) {
+                alert('Please enter a query!');
+                return;
+            }
+
+            fetch('/generate', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({query: query})
+            })
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('sqlOutput').textContent = data.sql;
+                document.getElementById('outputSection').style.display = 'block';
+            })
+            .catch(error => {
+                console.error('Error:', error);
+            });
+        }
+
+        function useExample(element) {
+            document.getElementById('queryInput').value = element.textContent;
+            generateSQL();
+        }
+
+        function copySQL() {
+            const sql = document.getElementById('sqlOutput').textContent;
+            navigator.clipboard.writeText(sql);
+            alert('SQL copied to clipboard!');
+        }
+
+        document.getElementById('queryInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                generateSQL();
+            }
+        });
+    </script>
+</body>
+</html>
